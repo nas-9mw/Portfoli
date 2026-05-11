@@ -40,6 +40,13 @@ const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
     let pathname = decodeURIComponent(url.pathname);
 
+    // Redirect root to /legacy/index.html so React basename matches
+    if (pathname === "/") {
+      res.writeHead(302, { Location: "/legacy/index.html" });
+      res.end();
+      return;
+    }
+
     // Strip optional /legacy prefix so both / and /legacy/* work
     if (pathname.startsWith("/legacy")) pathname = pathname.slice("/legacy".length) || "/";
     if (pathname === "/") pathname = "/index.html";
@@ -51,12 +58,8 @@ const server = http.createServer((req, res) => {
 
     fs.stat(filePath, (err, stat) => {
       if (err || !stat) {
-        // SPA-ish fallback to index.html for unknown paths without extension
-        if (!path.extname(filePath)) {
-          filePath = path.join(ROOT, "index.html");
-        } else {
-          res.writeHead(404); res.end("Not found"); return;
-        }
+        // SPA fallback — serve index.html for all unrecognised paths
+        filePath = path.join(ROOT, "index.html");
       } else if (stat.isDirectory()) {
         filePath = path.join(filePath, "index.html");
       }
